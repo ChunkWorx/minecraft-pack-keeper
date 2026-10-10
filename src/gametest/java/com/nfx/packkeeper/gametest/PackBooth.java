@@ -20,12 +20,13 @@ package com.nfx.packkeeper.gametest;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.packs.PackSelectionModel;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -37,13 +38,17 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The check through the real path, on the fixtures the build wrote into
  * {@code run/booth}: the game boots with an {@code options.txt} that has
- * the kept packs in the wrong order and the player's own pack beneath
- * them, and one kept pack declaring an old game version. At the title
+ * the kept packs in the wrong order, the player's own pack beneath them
+ * and the pack kept on top at the bottom, and one kept pack declaring an
+ * old game version. At the title
  * screen the booth reads what the game selected, reads
  * the dirt and stone textures back through the resource manager to see
  * which pack painted them, photographs the pack screen, and writes one
@@ -59,9 +64,11 @@ public final class PackBooth {
     private static final boolean ACTIVE = Boolean.getBoolean("packkeeper.photobooth");
     private static final boolean RELAUNCH = Boolean.getBoolean("packkeeper.relaunch");
     private static final List<String> EXPECTED = List.of(
-            "vanilla", "mod_resources", "file/keeper-old", "file/keeper-base", "file/keeper-top.zip", "file/mine");
+            "vanilla", "mod_resources", "file/keeper-old", "file/keeper-base", "file/keeper-top.zip", "file/mine",
+            "file/keeper-pinned.zip");
     private static final int RED = 0xFFFF0000;
     private static final int GREEN = 0xFF00FF00;
+    private static final int CYAN = 0xFF00FFFF;
 
     private static int tick = 0;
     private static boolean checked = false;
@@ -117,7 +124,7 @@ public final class PackBooth {
                 "original values are backed up");
         PackRepository repository = mc.getResourcePackRepository();
         List<String> selected = List.copyOf(repository.getSelectedIds());
-        verdict("the selection is the kept packs in the modpack's order with the player's own on top",
+        verdict("the selection is the kept packs in the modpack's order, the player's own above them, the pack kept on top above all",
                 EXPECTED.equals(selected), "selected " + selected);
         Pack top = repository.getPack("file/keeper-top.zip");
         Pack base = repository.getPack("file/keeper-base");
@@ -126,7 +133,7 @@ public final class PackBooth {
                 top != null && top.isRequired() && base != null && base.isRequired() && mine != null && !mine.isRequired(),
                 "top=" + describe(top) + " base=" + describe(base) + " mine=" + describe(mine));
         verdict("the kept packs are listed once each",
-                repository.getAvailableIds().stream().filter(id -> id.startsWith("file/keeper")).count() == 3,
+                repository.getAvailableIds().stream().filter(id -> id.startsWith("file/keeper")).count() == 4,
                 "available " + repository.getAvailableIds());
         Pack old = repository.getPack("file/keeper-old");
         verdict("a kept pack for another game version stays where it is listed",
@@ -138,8 +145,32 @@ public final class PackBooth {
                 "available " + repository.getAvailableIds());
         verdict("the top kept pack paints dirt", pixel(mc, "textures/block/dirt.png") == RED,
                 String.format("dirt pixel %08x", pixel(mc, "textures/block/dirt.png")));
-        verdict("the player's own pack paints stone", pixel(mc, "textures/block/stone.png") == GREEN,
+        verdict("the player's own pack paints over the kept ones", pixel(mc, "textures/block/gravel.png") == GREEN,
+                String.format("gravel pixel %08x", pixel(mc, "textures/block/gravel.png")));
+        verdict("the pack kept on top paints over the player's own", pixel(mc, "textures/block/stone.png") == CYAN,
                 String.format("stone pixel %08x", pixel(mc, "textures/block/stone.png")));
+        Pack pinned = repository.getPack("file/keeper-pinned.zip");
+        verdict("the pack kept on top is required and fixed",
+                pinned != null && pinned.isRequired() && pinned.isFixedPosition(), "pinned=" + describe(pinned));
+        // The player switches on another pack: the game slots it in where its own rule says, which must be beneath
+        // the pack kept on top.
+        Pack later = repository.getPack("file/mine-later");
+        List<Pack> order = new ArrayList<>(repository.getSelectedPacks());
+        int at = later == null ? -1 : later.getDefaultPosition().insert(order, later, Pack::selectionConfig, false);
+        verdict("a pack switched on later goes beneath the pack kept on top",
+                later != null && at >= 0 && at < order.indexOf(pinned), "inserted at " + at + " of " + order.stream().map(Pack::getId).toList());
+        // The pack screen: nothing may move above the pack kept on top, and it can neither move nor be switched off.
+        PackSelectionModel model = new PackSelectionModel(() -> {}, pack -> ResourceLocation.withDefaultNamespace("textures/misc/unknown_pack.png"),
+                repository, r -> {});
+        Map<String, PackSelectionModel.Entry> shown = new HashMap<>();
+        model.getSelected().forEach(entry -> shown.put(entry.getId(), entry));
+        PackSelectionModel.Entry mineEntry = shown.get("file/mine");
+        PackSelectionModel.Entry pinnedEntry = shown.get("file/keeper-pinned.zip");
+        verdict("on the pack screen nothing moves above the pack kept on top, nor can it be moved or switched off",
+                mineEntry != null && !mineEntry.canMoveUp() && pinnedEntry != null && !pinnedEntry.canMoveDown() && !pinnedEntry.canMoveUp()
+                        && !pinnedEntry.canUnselect(),
+                "mine up=" + (mineEntry != null && mineEntry.canMoveUp()) + " pinned down=" + (pinnedEntry != null && pinnedEntry.canMoveDown())
+                        + " off=" + (pinnedEntry != null && pinnedEntry.canUnselect()));
         verdict("the saved options carry the same order", EXPECTED.equals(mc.options.resourcePacks),
                 "options " + mc.options.resourcePacks);
         verdict("a seed whose target was missing was put in place",

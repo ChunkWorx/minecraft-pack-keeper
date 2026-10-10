@@ -105,11 +105,73 @@ class SelectionTest {
         assertThrows(IllegalArgumentException.class, () -> new Selection(List.of("a.zip", "a.zip")));
     }
 
+    // --- packs kept on top (D-0005) -----------------------------------------------------------------
+    // Partitions: none kept on top, one, several; saved below the player's own, among them, above, not at all;
+    // present or absent; listed in both blocks.
+
+    private static final Selection PINNED = new Selection(List.of("top.zip", "base"), List.of("creeper.zip"));
+
+    @Test
+    void aPackKeptOnTopGoesAboveThePlayersOwn() {
+        List<String> current = List.of("vanilla", "mod_resources", "file/base", "file/top.zip", "file/mine.zip");
+        assertEquals(List.of("vanilla", "mod_resources", "file/base", "file/top.zip", "file/mine.zip", "file/creeper.zip"),
+                PINNED.imposedOn(current, name -> true));
+    }
+
+    @Test
+    void aPackKeptOnTopIsLiftedFromWhereverItWasSaved() {
+        List<String> low = List.of("file/creeper.zip", "vanilla", "file/mine.zip", "file/later.zip");
+        assertEquals(List.of("vanilla", "file/base", "file/top.zip", "file/mine.zip", "file/later.zip", "file/creeper.zip"),
+                PINNED.imposedOn(low, name -> true));
+        assertEquals(List.of("vanilla", "file/base", "file/top.zip", "file/creeper.zip"),
+                PINNED.imposedOn(List.of("vanilla"), name -> true));
+    }
+
+    @Test
+    void packsKeptOnTopKeepTheirListedOrder() {
+        Selection two = new Selection(List.of("base"), List.of("first.zip", "second"));
+        assertEquals(List.of("second", "first.zip"), two.onTopBottomToTop());
+        assertEquals(List.of("vanilla", "file/base", "file/mine", "file/second", "file/first.zip"),
+                two.imposedOn(List.of("vanilla", "file/first.zip", "file/mine"), name -> true));
+    }
+
+    @Test
+    void onlyPacksKeptOnTop() {
+        Selection only = new Selection(List.of(), List.of("creeper.zip"));
+        assertEquals(List.of("vanilla", "file/mine", "file/creeper.zip"), only.imposedOn(List.of("vanilla", "file/mine"), name -> true));
+        assertEquals(List.of(), only.bottomToTop());
+    }
+
+    @Test
+    void anAbsentPackKeptOnTopIsLeftOutAndReported() {
+        assertEquals(List.of("vanilla", "file/base", "file/top.zip", "file/mine"),
+                PINNED.imposedOn(List.of("vanilla", "file/creeper.zip", "file/mine"), name -> !name.equals("creeper.zip")));
+        assertEquals(List.of("base", "creeper.zip"), PINNED.missing(name -> name.equals("top.zip")));
+    }
+
+    @Test
+    void everyKeptPackIsInAllKeptFirst() {
+        assertEquals(List.of("top.zip", "base", "creeper.zip"), PINNED.all());
+        assertEquals(List.of("base", "top.zip"), PINNED.bottomToTop());
+    }
+
+    @Test
+    void aPackCannotBeBothKeptAndKeptOnTop() {
+        assertThrows(IllegalArgumentException.class, () -> new Selection(List.of("a.zip"), List.of("a.zip")));
+        assertThrows(IllegalArgumentException.class, () -> new Selection(List.of(), List.of("b", "b")));
+        assertThrows(IllegalArgumentException.class, () -> new Selection(List.of(), List.of("sub/pack.zip")));
+        assertThrows(IllegalArgumentException.class, () -> new Selection(List.of(), List.of(" ")));
+    }
+
     @Test
     void theSelectionIsImmutable() {
         List<String> names = new java.util.ArrayList<>(List.of("a.zip"));
         Selection s = new Selection(names);
         names.add("b.zip");
         assertEquals(List.of("a.zip"), s.names());
+        List<String> top = new java.util.ArrayList<>(List.of("c.zip"));
+        Selection t = new Selection(List.of(), top);
+        top.add("d.zip");
+        assertEquals(List.of("c.zip"), t.onTop());
     }
 }

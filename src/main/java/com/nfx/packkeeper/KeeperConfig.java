@@ -48,6 +48,7 @@ final class KeeperConfig {
     /** The file's shape, as Gson sees it. */
     private static final class Shape {
         List<String> resource_packs = List.of();
+        List<String> on_top = List.of();
     }
 
     /** effects: reads {@code file}; writes an empty one if it does not exist */
@@ -59,7 +60,8 @@ final class KeeperConfig {
         try (Reader reader = Files.newBufferedReader(file)) {
             Shape shape = GSON.fromJson(reader, Shape.class);
             List<String> names = shape == null || shape.resource_packs == null ? List.of() : shape.resource_packs;
-            return new Selection(names);
+            List<String> onTop = shape == null || shape.on_top == null ? List.of() : shape.on_top;
+            return new Selection(names, onTop);
         } catch (IOException | JsonParseException | IllegalArgumentException e) {
             LOG.error("Cannot read {}; keeping no packs on: {}", file, e.getMessage());
             return new Selection(List.of());

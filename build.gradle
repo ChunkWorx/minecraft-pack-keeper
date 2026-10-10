@@ -54,11 +54,15 @@ var copyGameTestStructures = tasks.register("copyGameTestStructures", Copy) {
 // whatever of the pack should be in the picture (Not Enough Animations and
 // its library, which re-pose the player) -- jars dropped there load, where
 // jars on the classpath are not discovered as mods by a dev launch.
-// The booth's fixtures: three tiny resource packs in run/booth/resourcepacks
-// (two the modpack keeps, one the player added), a packkeeper.json that
-// lists the kept two on top of one that is not there, and an options.txt
-// that has them in the wrong order with the player's underneath. The run
-// then shows whether the mod put things right -- see PackBooth.
+// The booth's fixtures: tiny resource packs in run/booth/resourcepacks
+// (three the modpack keeps, one it keeps on top of everything, two the
+// player added, one of them not switched on yet), a packkeeper.json that
+// lists the kept ones above one that is not there and the one on top, and
+// an options.txt that has them in the wrong order, the player's underneath
+// and the one on top at the bottom. Each texture says which pack must win:
+// dirt the top kept pack over the one beneath, gravel the player's own over
+// the kept ones, stone the pack on top over the player's own. The run then
+// shows whether the mod put things right -- see PackBooth.
 var prepareBooth = tasks.register("prepareBooth") {
     def booth = layout.projectDirectory.dir('run/booth').asFile
     outputs.dir booth
@@ -70,27 +74,31 @@ var prepareBooth = tasks.register("prepareBooth") {
             def out = new ByteArrayOutputStream(); javax.imageio.ImageIO.write(image, 'png', out); out.toByteArray()
         }
         def mcmeta = { String name, int format = 34 -> """{ "pack": { "pack_format": ${format}, "description": "${name}" } }""" }
-        def folderPack = { String name, String texture, java.awt.Color colour, int format = 34 ->
+        def folderPack = { String name, Map<String, java.awt.Color> textures, int format = 34 ->
             def dir = new File(booth, "resourcepacks/${name}/assets/minecraft/textures/block"); dir.mkdirs()
-            new File(dir, "${texture}.png").bytes = png(colour)
+            textures.each { texture, colour -> new File(dir, "${texture}.png").bytes = png(colour) }
             new File(booth, "resourcepacks/${name}/pack.mcmeta").text = mcmeta(name, format)
         }
-        def zipPack = { String name, String texture, java.awt.Color colour ->
+        def zipPack = { String name, Map<String, java.awt.Color> textures ->
             def file = new File(booth, "resourcepacks/${name}"); file.parentFile.mkdirs()
             new java.util.zip.ZipOutputStream(new FileOutputStream(file)).withCloseable { zip ->
                 zip.putNextEntry(new java.util.zip.ZipEntry('pack.mcmeta')); zip.write(mcmeta(name).bytes); zip.closeEntry()
-                zip.putNextEntry(new java.util.zip.ZipEntry("assets/minecraft/textures/block/${texture}.png")); zip.write(png(colour)); zip.closeEntry()
+                textures.each { texture, colour ->
+                    zip.putNextEntry(new java.util.zip.ZipEntry("assets/minecraft/textures/block/${texture}.png")); zip.write(png(colour)); zip.closeEntry()
+                }
             }
         }
         new File(booth, 'resourcepacks').deleteDir()
-        folderPack('keeper-old', 'sand', java.awt.Color.YELLOW, 15) // lowest, and for an old game version: the game would drop and re-add it on top
-        folderPack('keeper-base', 'dirt', java.awt.Color.BLUE)     // under: paints dirt blue
-        zipPack('keeper-top.zip', 'dirt', java.awt.Color.RED)      // on top: paints dirt red, and must win
-        folderPack('mine', 'stone', java.awt.Color.GREEN)          // the player's own, above both
+        folderPack('keeper-old', [sand: java.awt.Color.YELLOW], 15)                 // lowest, and for an old game version: the game would drop and re-add it on top
+        folderPack('keeper-base', [dirt: java.awt.Color.BLUE])                      // under: paints dirt blue
+        zipPack('keeper-top.zip', [dirt: java.awt.Color.RED, gravel: java.awt.Color.RED]) // above it: dirt red must win
+        folderPack('mine', [gravel: java.awt.Color.GREEN, stone: java.awt.Color.GREEN])  // the player's own, above the kept: gravel green must win
+        folderPack('mine-later', [clay: java.awt.Color.MAGENTA])                    // the player's, not switched on yet
+        zipPack('keeper-pinned.zip', [stone: java.awt.Color.CYAN])                  // kept on top of everything: stone cyan must win
         new File(booth, 'config').mkdirs()
-        new File(booth, 'config/packkeeper.json').text = '{ "resource_packs": [ "keeper-top.zip", "keeper-base", "keeper-old", "keeper-absent.zip" ], "options_update": { "id": "booth-visibility-1", "render_distance": 24, "entity_distance_scaling": 2.0 } }\n'
+        new File(booth, 'config/packkeeper.json').text = '{ "resource_packs": [ "keeper-top.zip", "keeper-base", "keeper-old", "keeper-absent.zip" ], "on_top": [ "keeper-pinned.zip" ], "options_update": { "id": "booth-visibility-1", "render_distance": 24, "entity_distance_scaling": 2.0 } }\n'
         new File(booth, 'config/packkeeper/applied-options').deleteDir()
-        new File(booth, 'options.txt').text = 'version:3955\nresourcePacks:["vanilla","mod_resources","file/mine","file/keeper-top.zip","file/keeper-base"]\nrenderDistance:12\nentityDistanceScaling:1.0\nsoundCategory_master:0.0\nsoundCategory_music:0.37\ngamma:0.73\nkey_key.jump:key.keyboard.j\n'
+        new File(booth, 'options.txt').text = 'version:3955\nresourcePacks:["vanilla","file/keeper-pinned.zip","mod_resources","file/mine","file/keeper-top.zip","file/keeper-base"]\nrenderDistance:12\nentityDistanceScaling:1.0\nsoundCategory_master:0.0\nsoundCategory_music:0.37\ngamma:0.73\nkey_key.jump:key.keyboard.j\n'
         // Seeds: one whose target is missing (to be copied), one whose target
         // the player already has, with their own content (to be left alone).
         new File(booth, 'config/packkeeper/seed/shaderpacks').mkdirs()

@@ -17,8 +17,9 @@ Optionally applies a named render-distance and entity-distance update once,
 preserving other preferences and players' later adjustments.
 '''
 
-# No mixins: the config exists for its plugin, the earliest hook a mod gets,
-# which seeds the modpack's files before the game reads its options.
+# The config's plugin is the earliest hook a mod gets, which seeds the
+# modpack's files before the game reads its options; its one mixin keeps a
+# fixed pack from being moved on the pack screen by keyboard (D-0005).
 [[mixins]]
 config="packkeeper.mixins.json"
 

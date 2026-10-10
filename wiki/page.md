@@ -6,7 +6,8 @@ launch, so nobody has to ship your `options.txt`. Your own settings stay yours.
 ## What you'll notice
 
 - In **Options → Resource Packs**, the pack's own packs show as *(kept on by the modpack)*. They can't be
-  switched off or moved. **Any pack you add yourself stays on top of them.**
+  switched off or moved. **Any pack you add yourself stays on top of them**, except the few the pack keeps
+  above everything so everyone sees the same thing: the Hector Salamanca creeper is always Hector.
 - A pack update never touches your keybinds, sound levels, video settings or the shader you chose.
 - **Shader settings** come with the pack the first time only: if you already have your own, they're left
   exactly as they are.

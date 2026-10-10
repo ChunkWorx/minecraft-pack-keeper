@@ -5,7 +5,9 @@
   "plugin": "com.nfx.packkeeper.mixin.SeedPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": [],
+  "client": [
+    "FixedPackStaysMixin"
+  ],
   "injectors": {
     "defaultRequire": 0
   }

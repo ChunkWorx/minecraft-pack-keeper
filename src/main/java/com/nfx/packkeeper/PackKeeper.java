@@ -58,7 +58,10 @@ import java.util.function.Predicate;
  * pack list in order (see {@link Selection#imposedOn}), which the game
  * reads right after, and accepts on the player's behalf any listed pack
  * that says it is for another game version -- the game would otherwise
- * drop it from the list and put it back on top. Nothing else in the
+ * drop it from the list and put it back on top. The packs the config keeps
+ * on top go above everything, the player's own packs included (D-0005):
+ * fixed there, nothing can be moved above them, and a pack switched on
+ * later is slotted in beneath them by the game itself. Nothing else in the
  * player's options is touched by resource-pack selection. The separate optional
  * bootstrap update can change the two distance options once.
  *
@@ -88,7 +91,7 @@ public final class PackKeeper {
             LOG.warn("The modpack lists a resource pack that is not in {}: {}", folder, name);
         }
         List<Pack> kept = new ArrayList<>();
-        for (String name : selection.bottomToTop()) {
+        for (String name : selection.all()) {
             if (present.test(name)) {
                 Pack pack = keep(folder.resolve(name), name);
                 if (pack != null) {
@@ -108,7 +111,8 @@ public final class PackKeeper {
                 LOG.info("{} says it is for another game version; kept on regardless, as listed", pack.getId());
             }
         }
-        LOG.info("Keeping {} resource pack(s) on: {}", kept.size(), kept.stream().map(Pack::getId).toList());
+        LOG.info("Keeping {} resource pack(s) on: {}; above everything: {}", kept.size(), kept.stream().map(Pack::getId).toList(),
+                selection.onTop().stream().filter(present).map(Selection::id).toList());
     }
 
     /** The pack at {@code path}, required and fixed, under the game's own id for it; null if it is not a pack. */

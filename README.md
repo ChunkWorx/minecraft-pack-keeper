@@ -32,6 +32,25 @@ kept on all the same -- listing it is the modpack's acceptance. A listed
 pack that is not there is named in the log and skipped; a file that is not
 a pack (no `pack.mcmeta`) likewise.
 
+### Packs everyone must see as shipped: `on_top`
+
+A pack listed under `on_top` is kept on like the others but sits **above
+everything, the player's own packs included** (1.3.0, D-0005) -- for what
+the whole server must see exactly as the modpack ships it, whatever a
+player adds:
+
+```json
+{
+  "resource_packs": [ "Pixlli V57 26.3-1.13 128x.zip" ],
+  "on_top": [ "hector-creeper-1.21.1.zip" ]
+}
+```
+
+It is required and fixed in place: the pack screen does not let it be
+switched off or moved, by mouse or keyboard, nor anything moved above it,
+and a pack the player switches on later goes beneath it. First on top, as
+`resource_packs`. A name may be in one list only.
+
 If the config file is missing the mod writes an empty one and keeps
 nothing on.
 
@@ -98,16 +117,20 @@ to adjust. Seed files are copied only when missing. The log records both actions
 
 ## How it works
 
-The seeding is a mixin config with no mixins in it: its plugin is the
-earliest hook a mod gets, and `Seeder` runs from its `onLoad`.
+The seeding runs from the mixin config's plugin, the earliest hook a mod
+gets: `Seeder` runs from its `onLoad`. The config's one mixin keeps a
+fixed pack where it is on the pack screen: the screen's mouse already
+offers a fixed, required pack no arrows, but Shift and an arrow key asked
+only whether the pack the other side was fixed.
 
 The game discovers the packs in `resourcepacks/` itself and lists them as
 optional. When it asks mods for more packs, Pack Keeper hands it the
 listed ones again under the same ids, marked *required* and *fixed* --
 the later source wins, so each pack appears once; a required pack is
 always selected; a fixed one keeps its place beneath whatever the game
-adds later. Then it puts the saved pack list in the modpack's order,
-which the game reads right after. The reasoning, with the alternatives,
+adds later. Then it puts the saved pack list in the modpack's order --
+the kept packs above the game's own and beneath the player's, the ones
+kept on top above all -- which the game reads right after. The reasoning, with the alternatives,
 is in `knowledge/decisions/`.
 
 ## Building and checking
@@ -115,12 +138,16 @@ is in `knowledge/decisions/`.
 Java 21. `./gradlew build` produces `build/libs/packkeeper-<version>.jar`.
 
 `./gradlew check` runs the plain-JUnit tests against the pure layer and
-the booth: a real client boots on generated fixtures -- two kept packs and
-one of the player's own, a saved list in the wrong order, a seed whose
-target is missing and one whose target is the player's -- and asserts
-what the game selected, that the top kept pack is what paints the dirt
-texture, that the player's pack stays on top, that the kept packs appear
-once, and that only the missing seed was put in place. It checks the distance
+the booth: a real client boots on generated fixtures -- three kept packs,
+one kept on top, two of the player's own (one not yet switched on), a
+saved list in the wrong order, a seed whose target is missing and one
+whose target is the player's -- and asserts what the game selected, that
+the top kept pack paints dirt over the one beneath, the player's pack
+gravel over the kept ones and the pack kept on top stone over the
+player's, that a pack switched on later goes beneath the one on top, that
+on the pack screen nothing moves above it nor can it move or be switched
+off, that the kept packs appear once, and that only the missing seed was
+put in place. It checks the distance
 update and preservation of volume, brightness and a custom keybind. A second
 real client launch verifies that later player changes survive. Both launches
 use master volume zero and quit automatically. It needs a display;
@@ -130,7 +157,10 @@ photo of the pack screen lands in `run/booth/screenshots/`.
 `./gradlew runPackTrial` boots whatever is laid out in `run/trial` (a real
 modpack's `resourcepacks/` and `config/packkeeper.json`, as a launcher
 would install them) and checks that every listed pack is selected, in
-order, and required. It is how a modpack's list is checked before it
+order, and required; that the packs kept on top are the top of the
+selection; and that every file a pack kept on top carries is the one the
+game uses and every sound its `sounds.json` replaces is the one heard,
+whatever lies beneath. It is how a modpack's list is checked before it
 ships.
 
 ## License

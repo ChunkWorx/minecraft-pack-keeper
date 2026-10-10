@@ -7,7 +7,10 @@ tags: [overview]
 
 # Pack Keeper
 
-Version 1.2.0 adds an optional, named one-time update of render distance and
+Version 1.3.0 keeps packs on top of everything, the player's own included
+(`on_top` in the config; D-0005), for the pack's Hector Salamanca creeper, which
+Rusty wants every client to see whatever packs a player adds. Version 1.2.0 added an
+optional, named one-time update of render distance and
 entity distance for existing and new installs. Rusty approved applying it once
 to everyone, then corrected the requested client scale to 200%. Other settings
 and players' subsequent adjustments remain untouched. See [D-0004](decisions/D-0004.md).
@@ -44,7 +47,8 @@ Three source sets, one direction of dependency:
 Decisions: the packs are re-registered under the game's own `file/` ids,
 required, and the order is imposed on the options list (`D-0001`); they
 are fixed in position, and a listed pack for another game version is
-accepted on the player's behalf (`D-0002`).
+accepted on the player's behalf (`D-0002`); packs kept on top sit above the
+player's own, and a fixed pack never moves on the pack screen (`D-0005`).
 
 ## How it is verified
 
