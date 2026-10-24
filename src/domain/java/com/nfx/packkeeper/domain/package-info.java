@@ -1,6 +1,6 @@
 /*
  * Pack Keeper - keeps a modpack's resource packs on without anyone's options.txt.
- * Copyright (C) 2026 Rusty Shackleford and nfx
+ * Copyright (C) 2026 Chunkworks
  *
  * This program is free software: you can redistribute it and/or modify it
  * under the terms of the GNU Affero General Public License as published by

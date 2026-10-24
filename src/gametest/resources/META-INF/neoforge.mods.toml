@@ -8,7 +8,7 @@ license="AGPL-3.0-or-later"
 modId="packkeeper_gametest"
 version="1.0.0"
 displayName="Pack Keeper GameTests"
-authors="Rusty Shackleford"
+authors="Chunkworks"
 description='''
 The gametests and the datapack they run against.
 '''

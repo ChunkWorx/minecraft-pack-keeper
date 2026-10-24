@@ -165,5 +165,4 @@ ships.
 
 ## License
 
-GNU Affero General Public License v3.0 or later. Copyright (C) 2026 Rusty
-Shackleford and nfx.
+GNU Affero General Public License v3.0 or later. Copyright (C) 2026 Chunkworks.
